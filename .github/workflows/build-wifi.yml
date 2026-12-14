@@ -86,7 +86,7 @@ jobs:
             wifi-scripts \
             hostapd-common \
             wpad-basic-mbedtls \
-            libmbedtls \
+            libmbedtls21 \
             iw \
             iwinfo
           do
