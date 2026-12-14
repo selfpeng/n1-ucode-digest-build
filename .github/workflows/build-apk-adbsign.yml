@@ -37,7 +37,7 @@ jobs:
             -v "$GITHUB_WORKSPACE/dist:/out" \
             -w /src alpine:3.22 sh -euxc '
               apk add --no-cache build-base linux-headers meson ninja pkgconf git \
-                openssl-dev zlib-dev lua5.1 lua5.1-dev wget
+                openssl-dev openssl-libs-static zlib-dev zlib-static lua5.1 lua5.1-dev wget
               test "$(uname -m)" = aarch64
               test "$(ldd --version 2>&1 | head -n 1 | grep -i musl >/dev/null; echo $?)" = 0
               git config --global --add safe.directory /src
