@@ -1,0 +1,90 @@
+name: Build full apk-tools with adbsign for N1
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-apk-adbsign.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: n1-apk-adbsign-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # Native ARM64 runner, then build inside Alpine/musl so the result matches
+    # OpenWrt's musl userspace rather than Ubuntu/glibc.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - name: Checkout pinned apk-tools source
+        uses: actions/checkout@v4
+        with:
+          repository: alpinelinux/apk-tools
+          ref: b5a31c0d865342ad80be10d68f1bb3d3ad9b0866
+          path: apk-tools
+          fetch-depth: 1
+
+      - name: Build full apk-tools for aarch64 musl
+        run: |
+          set -eux
+          docker run --rm --platform linux/arm64 \
+            -v "$GITHUB_WORKSPACE/apk-tools:/src" \
+            -v "$GITHUB_WORKSPACE/dist:/out" \
+            -w /src alpine:3.22 sh -euxc '
+              apk add --no-cache build-base meson ninja pkgconf git \
+                openssl-dev zlib-dev lua5.1 lua5.1-dev wget
+              test "$(uname -m)" = aarch64
+              test "$(ldd --version 2>&1 | head -n 1 | grep -i musl >/dev/null; echo $?)" = 0
+              git rev-parse HEAD | grep -Fx b5a31c0d865342ad80be10d68f1bb3d3ad9b0866
+              meson setup build \
+                --buildtype=release \
+                --prefix=/usr \
+                -Dcrypto_backend=openssl \
+                -Dminimal=false \
+                -Ddocs=disabled \
+                -Dhelp=enabled \
+                -Dlua_version=5.1 \
+                -Ddefault_library=static \
+                -Dprefer_static=true \
+                -Durl_backend=wget \
+                -Dzstd=disabled \
+                -Dpython=disabled \
+                -Dtests=disabled
+              meson compile -C build -v
+              install -D -m 0755 build/src/apk /out/apk-aarch64-musl
+              /out/apk-aarch64-musl --version
+              /out/apk-aarch64-musl --help | grep -E "adbsign|adbgen|index|mkpkg"
+              /out/apk-aarch64-musl adbsign --help
+              file /out/apk-aarch64-musl
+              if ldd /out/apk-aarch64-musl 2>&1 | grep -q "not a dynamic executable"; then
+                echo "Static executable confirmed"
+              else
+                echo "Dynamic dependencies:"
+                ldd /out/apk-aarch64-musl
+              fi
+              {
+                echo "apk-tools commit: b5a31c0d865342ad80be10d68f1bb3d3ad9b0866"
+                echo "apk-tools version: 3.0.5 source commit"
+                echo "target: aarch64, Alpine musl build environment"
+                echo "crypto backend: OpenSSL"
+                echo "minimal: false"
+                echo "adbsign: enabled and help invocation passed"
+              } > /out/BUILD-INFO.txt
+            '
+
+      - name: Create checksums
+        run: |
+          set -eux
+          sha256sum dist/apk-aarch64-musl dist/BUILD-INFO.txt | tee dist/SHA256SUMS
+
+      - name: Upload standalone binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-tools-3.0.5-adbsign-aarch64-musl
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
