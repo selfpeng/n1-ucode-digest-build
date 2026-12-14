@@ -52,6 +52,7 @@ jobs:
                 -Dlua_version=5.1 \
                 -Ddefault_library=static \
                 -Dprefer_static=true \
+                -Dc_link_args=-static \
                 -Durl_backend=wget \
                 -Dzstd=disabled \
                 -Dpython=disabled \
@@ -60,14 +61,11 @@ jobs:
               install -D -m 0755 build/src/apk /out/apk-aarch64-musl
               /out/apk-aarch64-musl --version
               /out/apk-aarch64-musl --help | grep -E "adbsign|adbgen|index|mkpkg"
-              /out/apk-aarch64-musl adbsign --help
-              file /out/apk-aarch64-musl
-              if ldd /out/apk-aarch64-musl 2>&1 | grep -q "not a dynamic executable"; then
-                echo "Static executable confirmed"
-              else
-                echo "Dynamic dependencies:"
-                ldd /out/apk-aarch64-musl
-              fi
+              /out/apk-aarch64-musl adbsign --help > /out/ADBSIGN-HELP.txt 2>&1 || true
+              grep -q "Usage: apk adbsign" /out/ADBSIGN-HELP.txt
+              file /out/apk-aarch64-musl | tee /out/BINARY-FILE.txt
+              grep -q "statically linked" /out/BINARY-FILE.txt
+              echo "Static executable confirmed"
               {
                 echo "apk-tools commit: b5a31c0d865342ad80be10d68f1bb3d3ad9b0866"
                 echo "apk-tools version: 3.0.5 source commit"
