@@ -36,7 +36,7 @@ jobs:
             -v "$GITHUB_WORKSPACE/apk-tools:/src" \
             -v "$GITHUB_WORKSPACE/dist:/out" \
             -w /src alpine:3.22 sh -euxc '
-              apk add --no-cache build-base meson ninja pkgconf git \
+              apk add --no-cache build-base linux-headers meson ninja pkgconf git \
                 openssl-dev zlib-dev lua5.1 lua5.1-dev wget
               test "$(uname -m)" = aarch64
               test "$(ldd --version 2>&1 | head -n 1 | grep -i musl >/dev/null; echo $?)" = 0
