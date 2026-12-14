@@ -58,7 +58,7 @@ jobs:
           fi
           mkdir -p "${RUNNER_TEMP}/apk-keys"
           umask 077
-          printf '%s\\n' "${APK_SIGNING_PRIVATE_KEY}" > "${RUNNER_TEMP}/apk-keys/private-key.pem"
+          printf '%s\n' "${APK_SIGNING_PRIVATE_KEY}" > "${RUNNER_TEMP}/apk-keys/private-key.pem"
           openssl ec -in "${RUNNER_TEMP}/apk-keys/private-key.pem" -check -noout
           openssl ec -in "${RUNNER_TEMP}/apk-keys/private-key.pem" -pubout -out "${RUNNER_TEMP}/apk-keys/public-key.pem"
           chmod 644 "${RUNNER_TEMP}/apk-keys/public-key.pem"
