@@ -31,6 +31,7 @@ jobs:
       - name: Build full apk-tools for aarch64 musl
         run: |
           set -eux
+          mkdir -p dist
           docker run --rm --platform linux/arm64 \
             -v "$GITHUB_WORKSPACE/apk-tools:/src" \
             -v "$GITHUB_WORKSPACE/dist:/out" \
@@ -39,6 +40,7 @@ jobs:
                 openssl-dev zlib-dev lua5.1 lua5.1-dev wget
               test "$(uname -m)" = aarch64
               test "$(ldd --version 2>&1 | head -n 1 | grep -i musl >/dev/null; echo $?)" = 0
+              git config --global --add safe.directory /src
               git rev-parse HEAD | grep -Fx b5a31c0d865342ad80be10d68f1bb3d3ad9b0866
               meson setup build \
                 --buildtype=release \
